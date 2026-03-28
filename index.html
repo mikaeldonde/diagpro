@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DiagPro — Assistant Diagnostic Chauffage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0F1117;
+  --sf: #171B26;
+  --s2: #1E2333;
+  --s3: #252A3D;
+  --bd: rgba(255,255,255,.07);
+  --tx: #E8EAF0;
+  --mu: #6B7490;
+  --wh: #FFFFFF;
+  --ac: #FF5C1A;
+  --ac2: #FF8C4A;
+  --gr: #22C55E;
+  --rd: #EF4444;
+  --yw: #F59E0B;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--tx); min-height:100vh; }
+
+/* AUTH */
+#auth-screen {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background: radial-gradient(ellipse at 30% 50%, rgba(255,92,26,.08) 0%, transparent 60%),
+              radial-gradient(ellipse at 70% 20%, rgba(255,140,74,.05) 0%, transparent 50%),
+              var(--bg);
+}
+.auth-box {
+  width:100%; max-width:420px; padding:48px 40px;
+  background:var(--sf); border:1px solid var(--bd); border-radius:20px;
+  box-shadow: 0 40px 80px rgba(0,0,0,.4);
+}
+.auth-logo { text-align:center; margin-bottom:32px; }
+.auth-logo .logo-icon { font-size:40px; margin-bottom:8px; }
+.auth-logo h1 { font-family:Syne,sans-serif; font-size:28px; font-weight:800; color:var(--wh); }
+.auth-logo h1 span { color:var(--ac); }
+.auth-logo p { font-size:13px; color:var(--mu); margin-top:4px; letter-spacing:.08em; text-transform:uppercase; }
+.fi { width:100%; background:var(--s2); border:1px solid var(--bd); border-radius:10px; padding:12px 14px; color:var(--tx); font-family:'DM Sans',sans-serif; font-size:14px; outline:none; transition:border .2s; }
+.fi:focus { border-color:var(--ac); }
+.fl { font-size:11px; font-weight:500; color:var(--mu); letter-spacing:.06em; text-transform:uppercase; margin-bottom:6px; display:block; }
+.fg { margin-bottom:16px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; border-radius:10px; border:none; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all .2s; text-decoration:none; }
+.btn-primary { background:var(--ac); color:white; width:100%; }
+.btn-primary:hover { background:var(--ac2); transform:translateY(-1px); }
+.btn-secondary { background:var(--s2); color:var(--tx); border:1px solid var(--bd); }
+.btn-secondary:hover { border-color:var(--ac); color:var(--ac); }
+.btn-ghost { background:transparent; color:var(--mu); }
+.btn-ghost:hover { color:var(--tx); }
+
+/* APP */
+#app { display:none; min-height:100vh; }
+
+/* HEADER */
+.header {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:rgba(15,17,23,.9); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--bd); padding:0 20px;
+  height:60px; display:flex; align-items:center; justify-content:space-between;
+}
+.header-logo { font-family:Syne,sans-serif; font-weight:800; font-size:18px; color:var(--wh); }
+.header-logo span { color:var(--ac); }
+.header-right { display:flex; align-items:center; gap:12px; }
+.avatar { width:34px; height:34px; border-radius:50%; background:var(--ac); display:flex; align-items:center; justify-content:center; font-family:Syne,sans-serif; font-weight:700; font-size:13px; color:white; cursor:pointer; }
+
+/* MAIN */
+.main { padding-top:60px; min-height:100vh; }
+.page { display:none; padding:24px 20px; max-width:600px; margin:0 auto; }
+.page.active { display:block; }
+
+/* DASHBOARD */
+.dash-hero {
+  background: linear-gradient(135deg, rgba(255,92,26,.15) 0%, rgba(255,140,74,.05) 100%);
+  border:1px solid rgba(255,92,26,.2); border-radius:16px;
+  padding:28px 24px; margin-bottom:24px; position:relative; overflow:hidden;
+}
+.dash-hero::before {
+  content:''; position:absolute; top:-20px; right:-20px;
+  width:100px; height:100px; border-radius:50%;
+  background:rgba(255,92,26,.08); border:1px solid rgba(255,92,26,.1);
+}
+.dash-hero h2 { font-family:Syne,sans-serif; font-size:22px; font-weight:700; color:var(--wh); margin-bottom:6px; }
+.dash-hero p { font-size:13px; color:var(--mu); margin-bottom:20px; line-height:1.5; }
+.btn-diag { background:var(--ac); color:white; padding:13px 24px; border-radius:12px; border:none; font-family:Syne,sans-serif; font-weight:700; font-size:15px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:all .2s; }
+.btn-diag:hover { background:var(--ac2); transform:translateY(-1px); box-shadow:0 8px 20px rgba(255,92,26,.3); }
+
+.section-title { font-family:Syne,sans-serif; font-size:14px; font-weight:700; color:var(--mu); text-transform:uppercase; letter-spacing:.08em; margin-bottom:12px; }
+
+/* STATS */
+.stats-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:24px; }
+.stat-card { background:var(--sf); border:1px solid var(--bd); border-radius:12px; padding:14px; text-align:center; }
+.stat-val { font-family:Syne,sans-serif; font-size:22px; font-weight:800; color:var(--wh); }
+.stat-lbl { font-size:11px; color:var(--mu); margin-top:2px; }
+
+/* DIAG CARDS */
+.diag-card {
+  background:var(--sf); border:1px solid var(--bd); border-radius:14px;
+  padding:16px; margin-bottom:10px; cursor:pointer; transition:all .2s;
+}
+.diag-card:hover { border-color:rgba(255,92,26,.3); background:var(--s2); }
+.diag-card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.diag-marque { font-family:Syne,sans-serif; font-weight:700; font-size:14px; color:var(--wh); }
+.diag-date { font-size:11px; color:var(--mu); }
+.diag-symptomes { font-size:13px; color:var(--mu); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:8px; }
+.badge { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:500; }
+.badge-ok { background:rgba(34,197,94,.12); color:var(--gr); }
+.badge-en-cours { background:rgba(245,158,11,.12); color:var(--yw); }
+.badge-escalade { background:rgba(239,68,68,.12); color:var(--rd); }
+
+/* NOUVEAU DIAGNOSTIC */
+.steps { display:flex; gap:6px; margin-bottom:28px; }
+.step { flex:1; height:3px; border-radius:2px; background:var(--s3); transition:background .3s; }
+.step.done { background:var(--ac); }
+.step.active { background:linear-gradient(90deg, var(--ac), var(--ac2)); }
+
+.card { background:var(--sf); border:1px solid var(--bd); border-radius:16px; padding:20px; margin-bottom:16px; }
+.card-title { font-family:Syne,sans-serif; font-size:16px; font-weight:700; color:var(--wh); margin-bottom:16px; }
+
+/* MARQUES GRID */
+.marques-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.marque-btn {
+  padding:12px; border:2px solid var(--bd); border-radius:10px;
+  background:var(--s2); color:var(--tx); font-family:'DM Sans',sans-serif;
+  font-size:13px; font-weight:500; cursor:pointer; transition:all .2s; text-align:center;
+}
+.marque-btn:hover, .marque-btn.selected { border-color:var(--ac); color:var(--ac); background:rgba(255,92,26,.08); }
+
+/* SAISIE SYMPTOMES */
+.symptomes-tabs { display:flex; gap:8px; margin-bottom:16px; }
+.tab-btn { flex:1; padding:10px; border-radius:10px; border:1px solid var(--bd); background:var(--s2); color:var(--mu); font-family:'DM Sans',sans-serif; font-size:13px; cursor:pointer; transition:all .2s; text-align:center; }
+.tab-btn.active { border-color:var(--ac); color:var(--ac); background:rgba(255,92,26,.08); }
+
+textarea.fi { resize:none; min-height:100px; line-height:1.5; }
+
+.photo-zone {
+  border:2px dashed var(--bd); border-radius:12px; padding:32px 20px;
+  text-align:center; cursor:pointer; transition:all .2s;
+}
+.photo-zone:hover { border-color:var(--ac); }
+.photo-zone .ph-ico { font-size:32px; margin-bottom:8px; }
+.photo-zone p { font-size:13px; color:var(--mu); }
+.photo-preview { width:100%; border-radius:10px; margin-top:12px; max-height:200px; object-fit:cover; }
+
+/* RESULTAT IA */
+.result-box {
+  background: linear-gradient(135deg, rgba(255,92,26,.08) 0%, rgba(255,140,74,.04) 100%);
+  border:1px solid rgba(255,92,26,.2); border-radius:16px; padding:20px; margin-bottom:16px;
+}
+.result-box h3 { font-family:Syne,sans-serif; font-size:16px; font-weight:700; color:var(--ac); margin-bottom:12px; }
+.result-text { font-size:14px; line-height:1.7; color:var(--tx); white-space:pre-wrap; }
+
+.step-list { list-style:none; }
+.step-list li { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--bd); align-items:flex-start; }
+.step-list li:last-child { border-bottom:none; }
+.step-num { width:24px; height:24px; border-radius:50%; background:var(--ac); color:white; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+.step-txt { font-size:13px; line-height:1.5; color:var(--tx); }
+
+.loading-diag { text-align:center; padding:40px 20px; }
+.loading-diag .spinner { width:40px; height:40px; border:3px solid var(--s3); border-top-color:var(--ac); border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 16px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-diag p { font-size:13px; color:var(--mu); }
+
+/* TOAST */
+.toast-wrap { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:9999; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
+.toast { background:var(--sf); border:1px solid var(--bd); border-radius:10px; padding:10px 18px; font-size:13px; display:flex; align-items:center; gap:8px; box-shadow:0 8px 24px rgba(0,0,0,.3); animation:fadeUp .3s ease; min-width:220px; }
+.toast.ok { border-color:rgba(34,197,94,.3); }
+.toast.err { border-color:rgba(239,68,68,.3); }
+@keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+/* NAV BOTTOM */
+.bottom-nav {
+  position:fixed; bottom:0; left:0; right:0;
+  background:rgba(15,17,23,.95); backdrop-filter:blur(12px);
+  border-top:1px solid var(--bd); padding:8px 0 12px;
+  display:flex; justify-content:space-around;
+}
+.nav-item { display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; padding:4px 16px; border-radius:10px; transition:all .2s; }
+.nav-item.active .nav-ico { color:var(--ac); }
+.nav-item.active .nav-lbl { color:var(--ac); }
+.nav-ico { font-size:20px; color:var(--mu); transition:color .2s; }
+.nav-lbl { font-size:10px; color:var(--mu); font-weight:500; transition:color .2s; }
+.main { padding-bottom:80px; }
+
+/* PROFIL */
+.profil-section { margin-bottom:20px; }
+.profil-header { display:flex; align-items:center; gap:16px; padding:20px; background:var(--sf); border:1px solid var(--bd); border-radius:16px; margin-bottom:16px; }
+.profil-ava { width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg, var(--ac), var(--ac2)); display:flex; align-items:center; justify-content:center; font-family:Syne,sans-serif; font-weight:800; font-size:22px; color:white; }
+.profil-info h3 { font-family:Syne,sans-serif; font-weight:700; font-size:16px; color:var(--wh); }
+.profil-info p { font-size:12px; color:var(--mu); margin-top:2px; }
+
+.menu-item { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--sf); border:1px solid var(--bd); border-radius:12px; margin-bottom:8px; cursor:pointer; transition:all .2s; }
+.menu-item:hover { border-color:rgba(255,92,26,.3); }
+.menu-item-left { display:flex; align-items:center; gap:12px; }
+.menu-item-ico { font-size:18px; }
+.menu-item-txt { font-size:14px; color:var(--tx); }
+.menu-item-arr { color:var(--mu); font-size:16px; }
+
+/* RESPONSIVE */
+@media(max-width:380px) { .marques-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="logo-icon">🔥</div>
+      <h1>Diag<span>Pro</span></h1>
+      <p>Assistant diagnostic chauffage</p>
+    </div>
+    <div id="auth-login">
+      <div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="l-email" placeholder="technicien@entreprise.fr"></div>
+      <div class="fg"><label class="fl">Mot de passe</label><input class="fi" type="password" id="l-pwd"></div>
+      <button class="btn btn-primary" onclick="doLogin()" style="margin-bottom:12px">Se connecter</button>
+      <button class="btn btn-ghost" style="width:100%" onclick="showRegister()">Pas encore de compte ? S'inscrire</button>
+    </div>
+    <div id="auth-register" style="display:none">
+      <div class="fg"><label class="fl">Prénom</label><input class="fi" type="text" id="r-prenom" placeholder="Jean"></div>
+      <div class="fg"><label class="fl">Nom</label><input class="fi" type="text" id="r-nom" placeholder="Dupont"></div>
+      <div class="fg"><label class="fl">Entreprise</label><input class="fi" type="text" id="r-entreprise" placeholder="Cheminées du Sud"></div>
+      <div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="r-email"></div>
+      <div class="fg"><label class="fl">Mot de passe</label><input class="fi" type="password" id="r-pwd"></div>
+      <button class="btn btn-primary" onclick="doRegister()" style="margin-bottom:12px">Créer mon compte</button>
+      <button class="btn btn-ghost" style="width:100%" onclick="showLogin()">Déjà un compte ? Se connecter</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-logo">Diag<span>Pro</span></div>
+    <div class="header-right">
+      <div class="avatar" id="user-ava" onclick="goPage('profil')">?</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="p-dashboard">
+      <div class="dash-hero">
+        <h2>Bonjour, <span id="dash-prenom">technicien</span> 👋</h2>
+        <p>Diagnostiquez rapidement une panne grâce à l'IA spécialisée poêles à granulés.</p>
+        <button class="btn-diag" onclick="startDiag()">🔍 Nouveau diagnostic</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" id="stat-total">0</div><div class="stat-lbl">Diagnostics</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-resolus">0</div><div class="stat-lbl">Résolus</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-mois">0</div><div class="stat-lbl">Ce mois</div></div>
+      </div>
+      <div class="section-title">Derniers diagnostics</div>
+      <div id="diag-list"></div>
+    </div>
+
+    <!-- NOUVEAU DIAGNOSTIC -->
+    <div class="page" id="p-nouveau">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <button class="btn btn-ghost" style="padding:6px" onclick="goPage('dashboard')">← Retour</button>
+        <span style="font-family:Syne,sans-serif;font-weight:700;font-size:16px;color:var(--wh)">Nouveau diagnostic</span>
+      </div>
+      <div class="steps">
+        <div class="step active" id="step-1"></div>
+        <div class="step" id="step-2"></div>
+        <div class="step" id="step-3"></div>
+      </div>
+
+      <!-- Étape 1 : Marque + Modèle -->
+      <div id="etape-1">
+        <div class="card">
+          <div class="card-title">🏭 Marque du poêle</div>
+          <div class="marques-grid" id="marques-grid"></div>
+        </div>
+        <div class="card" id="modeles-card" style="display:none">
+          <div class="card-title">📋 Modèle</div>
+          <div class="fg">
+            <input class="fi" type="text" id="modele-input" placeholder="Ex: MCZ Mya 8 kW, Palazzetti Ecofire...">
+            <div style="font-size:11px;color:var(--mu);margin-top:6px">Saisissez le modèle exact si possible</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="goEtape2()">Suivant →</button>
+      </div>
+
+      <!-- Étape 2 : Symptômes -->
+      <div id="etape-2" style="display:none">
+        <div class="card">
+          <div class="card-title">⚠️ Décrivez la panne</div>
+          <div class="symptomes-tabs">
+            <button class="tab-btn active" id="tab-texte" onclick="switchTab('texte')">✏️ Description</button>
+            <button class="tab-btn" id="tab-photo" onclick="switchTab('photo')">📷 Photo code erreur</button>
+          </div>
+          <div id="saisie-texte">
+            <textarea class="fi" id="symptomes-txt" placeholder="Ex: Le poêle s'allume mais s'éteint au bout de 5 minutes. Code erreur E1 affiché. Le creuset est noir et les granulés ne brûlent pas complètement..."></textarea>
+          </div>
+          <div id="saisie-photo" style="display:none">
+            <div class="photo-zone" onclick="ge('photo-input').click()">
+              <div class="ph-ico">📸</div>
+              <p>Photographiez l'écran du poêle<br>avec le code erreur affiché</p>
+            </div>
+            <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(this)">
+            <img id="photo-preview" class="photo-preview" style="display:none">
+          </div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-secondary" onclick="goEtape1()">← Retour</button>
+          <button class="btn btn-primary" style="flex:1" onclick="lancerDiag()">🔍 Analyser</button>
+        </div>
+      </div>
+
+      <!-- Étape 3 : Résultat -->
+      <div id="etape-3" style="display:none">
+        <div id="diag-loading" class="loading-diag">
+          <div class="spinner"></div>
+          <p>Analyse en cours...<br>Identification de la panne</p>
+        </div>
+        <div id="diag-result" style="display:none">
+          <div class="result-box">
+            <h3>🎯 Diagnostic IA</h3>
+            <div class="result-text" id="diag-text"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">📋 Étapes de résolution</div>
+            <ul class="step-list" id="diag-steps"></ul>
+          </div>
+          <div style="display:flex;gap:10px;margin-bottom:16px">
+            <button class="btn btn-primary" style="flex:1;background:var(--gr)" onclick="clotureDiag('resolu')">✅ Résolu</button>
+            <button class="btn btn-secondary" style="flex:1" onclick="clotureDiag('escalade')">⬆️ Escalader</button>
+          </div>
+          <button class="btn btn-ghost" style="width:100%" onclick="startDiag()">+ Nouveau diagnostic</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORIQUE -->
+    <div class="page" id="p-historique">
+      <div style="margin-bottom:20px">
+        <div style="font-family:Syne,sans-serif;font-weight:800;font-size:22px;color:var(--wh)">Historique</div>
+        <div style="font-size:13px;color:var(--mu)">Tous vos diagnostics</div>
+      </div>
+      <div class="fg">
+        <input class="fi" type="text" placeholder="🔍 Rechercher..." id="search-hist" oninput="filterHist(this.value)">
+      </div>
+      <div id="hist-list"></div>
+    </div>
+
+    <!-- PROFIL -->
+    <div class="page" id="p-profil">
+      <div style="margin-bottom:20px">
+        <div style="font-family:Syne,sans-serif;font-weight:800;font-size:22px;color:var(--wh)">Mon profil</div>
+      </div>
+      <div class="profil-header">
+        <div class="profil-ava" id="profil-ava">?</div>
+        <div class="profil-info">
+          <h3 id="profil-nom">...</h3>
+          <p id="profil-email">...</p>
+          <p id="profil-entreprise" style="margin-top:2px;color:var(--ac)"></p>
+        </div>
+      </div>
+      <div class="menu-item" onclick="goPage('nouveau');startDiag()">
+        <div class="menu-item-left"><span class="menu-item-ico">🔍</span><span class="menu-item-txt">Nouveau diagnostic</span></div>
+        <span class="menu-item-arr">›</span>
+      </div>
+      <div class="menu-item" onclick="goPage('historique')">
+        <div class="menu-item-left"><span class="menu-item-ico">📋</span><span class="menu-item-txt">Mes diagnostics</span></div>
+        <span class="menu-item-arr">›</span>
+      </div>
+      <div class="menu-item" style="margin-top:16px" onclick="doLogout()">
+        <div class="menu-item-left"><span class="menu-item-ico">🚪</span><span class="menu-item-txt" style="color:var(--rd)">Se déconnecter</span></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- NAV BOTTOM -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-dashboard" onclick="goPage('dashboard')">
+      <span class="nav-ico">🏠</span><span class="nav-lbl">Accueil</span>
+    </div>
+    <div class="nav-item" id="nav-nouveau" onclick="startDiag()">
+      <span class="nav-ico">🔍</span><span class="nav-lbl">Diagnostiquer</span>
+    </div>
+    <div class="nav-item" id="nav-historique" onclick="goPage('historique')">
+      <span class="nav-ico">📋</span><span class="nav-lbl">Historique</span>
+    </div>
+    <div class="nav-item" id="nav-profil" onclick="goPage('profil')">
+      <span class="nav-ico">👤</span><span class="nav-lbl">Profil</span>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ── CONFIG ──
+const SUPA_URL = 'https://VOTRE_SUPABASE_URL.supabase.co';
+const SUPA_KEY = 'VOTRE_SUPABASE_ANON_KEY';
+const WORKER_URL = 'https://VOTRE_WORKER.workers.dev';
+
+const SB = supabase.createClient(SUPA_URL, SUPA_KEY);
+let CU = null;
+let _diagCurrent = {};
+let _photoBase64 = null;
+let _photoFile = null;
+let _allDiags = [];
+
+const MARQUES = [
+  'MCZ','Palazzetti','Edilkamin','Piazzetta','Caminetti Montegrappa',
+  'Ravelli','Extraflame','Jotul','Nordica','Autre'
+];
+
+function ge(id) { return document.getElementById(id); }
+
+function toast(title, msg, type) {
+  var wrap = ge('toast-wrap');
+  var t = document.createElement('div');
+  t.className = 'toast ' + (type || '');
+  t.innerHTML = '<span>' + title + '</span>' + (msg ? '<span style="color:var(--mu)">' + msg + '</span>' : '');
+  wrap.appendChild(t);
+  setTimeout(function() { t.remove(); }, 3500);
+}
+
+// ── AUTH ──
+function showRegister() { ge('auth-login').style.display='none'; ge('auth-register').style.display='block'; }
+function showLogin() { ge('auth-login').style.display='block'; ge('auth-register').style.display='none'; }
+
+async function doLogin() {
+  var email = ge('l-email').value.trim();
+  var pwd = ge('l-pwd').value;
+  if (!email || !pwd) { toast('Champs requis', '', 'err'); return; }
+  var r = await SB.auth.signInWithPassword({ email: email, password: pwd });
+  if (r.error) { toast('Erreur', r.error.message, 'err'); return; }
+  showApp(r.data.user);
+}
+
+async function doRegister() {
+  var prenom = ge('r-prenom').value.trim();
+  var nom = ge('r-nom').value.trim();
+  var entreprise = ge('r-entreprise').value.trim();
+  var email = ge('r-email').value.trim();
+  var pwd = ge('r-pwd').value;
+  if (!prenom || !email || !pwd) { toast('Champs requis', '', 'err'); return; }
+  var r = await SB.auth.signUp({
+    email: email, password: pwd,
+    options: { data: { prenom: prenom, nom: nom, entreprise: entreprise } }
+  });
+  if (r.error) { toast('Erreur', r.error.message, 'err'); return; }
+  toast('Compte créé !', 'Vérifiez votre email', 'ok');
+  showLogin();
+}
+
+async function doLogout() {
+  await SB.auth.signOut();
+  CU = null;
+  ge('auth-screen').style.display = 'flex';
+  ge('app').style.display = 'none';
+}
+
+function showApp(user) {
+  CU = user;
+  ge('auth-screen').style.display = 'none';
+  ge('app').style.display = 'block';
+  var meta = user.user_metadata || {};
+  var prenom = meta.prenom || user.email.split('@')[0];
+  var nom = meta.nom || '';
+  var initiale = prenom.charAt(0).toUpperCase();
+  ge('user-ava').textContent = initiale;
+  ge('dash-prenom').textContent = prenom;
+  ge('profil-ava').textContent = initiale;
+  ge('profil-nom').textContent = prenom + ' ' + nom;
+  ge('profil-email').textContent = user.email;
+  ge('profil-entreprise').textContent = meta.entreprise || '';
+  buildMarques();
+  loadDashboard();
+}
+
+// ── SESSION ──
+SB.auth.onAuthStateChange(function(event, session) {
+  if (session && session.user) {
+    showApp(session.user);
+  }
+});
+
+// ── NAVIGATION ──
+function goPage(page) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+  ge('p-' + page).classList.add('active');
+  var nav = ge('nav-' + page);
+  if (nav) nav.classList.add('active');
+  if (page === 'historique') loadHistorique();
+  if (page === 'dashboard') loadDashboard();
+}
+
+// ── MARQUES ──
+function buildMarques() {
+  var grid = ge('marques-grid');
+  grid.innerHTML = '';
+  MARQUES.forEach(function(m) {
+    var btn = document.createElement('button');
+    btn.className = 'marque-btn';
+    btn.textContent = m;
+    btn.dataset.marque = m;
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.marque-btn').forEach(function(b) { b.classList.remove('selected'); });
+      this.classList.add('selected');
+      _diagCurrent.marque = m;
+      ge('modeles-card').style.display = 'block';
+    });
+    grid.appendChild(btn);
+  });
+}
+
+// ── DIAGNOSTIC FLOW ──
+function startDiag() {
+  _diagCurrent = {};
+  _photoBase64 = null;
+  _photoFile = null;
+  ge('modele-input').value = '';
+  ge('symptomes-txt').value = '';
+  ge('photo-preview').style.display = 'none';
+  ge('modeles-card').style.display = 'none';
+  document.querySelectorAll('.marque-btn').forEach(function(b) { b.classList.remove('selected'); });
+  switchTab('texte');
+  goEtapeRaw(1);
+  goPage('nouveau');
+}
+
+function goEtapeRaw(n) {
+  ge('etape-1').style.display = n === 1 ? 'block' : 'none';
+  ge('etape-2').style.display = n === 2 ? 'block' : 'none';
+  ge('etape-3').style.display = n === 3 ? 'block' : 'none';
+  for (var i = 1; i <= 3; i++) {
+    var s = ge('step-' + i);
+    s.className = 'step' + (i < n ? ' done' : (i === n ? ' active' : ''));
+  }
+}
+
+function goEtape1() { goEtapeRaw(1); }
+
+function goEtape2() {
+  if (!_diagCurrent.marque) { toast('Sélectionnez une marque', '', 'err'); return; }
+  _diagCurrent.modele = ge('modele-input').value.trim() || 'Non précisé';
+  goEtapeRaw(2);
+}
+
+function switchTab(tab) {
+  ge('tab-texte').className = 'tab-btn' + (tab === 'texte' ? ' active' : '');
+  ge('tab-photo').className = 'tab-btn' + (tab === 'photo' ? ' active' : '');
+  ge('saisie-texte').style.display = tab === 'texte' ? 'block' : 'none';
+  ge('saisie-photo').style.display = tab === 'photo' ? 'block' : 'none';
+  _diagCurrent.saisieMode = tab;
+}
+
+function handlePhoto(input) {
+  var file = input.files[0];
+  if (!file) return;
+  _photoFile = file;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var dataUrl = e.target.result;
+    // Resize
+    var img = new Image();
+    img.onload = function() {
+      var canvas = document.createElement('canvas');
+      var max = 800;
+      var w = img.width, h = img.height;
+      if (w > max || h > max) {
+        if (w > h) { h = Math.round(h * max / w); w = max; }
+        else { w = Math.round(w * max / h); h = max; }
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      var resized = canvas.toDataURL('image/jpeg', 0.75);
+      _photoBase64 = resized.split(',')[1];
+      ge('photo-preview').src = resized;
+      ge('photo-preview').style.display = 'block';
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+async function lancerDiag() {
+  var mode = _diagCurrent.saisieMode || 'texte';
+  var symptomes = ge('symptomes-txt').value.trim();
+  if (mode === 'texte' && !symptomes) { toast('Décrivez la panne', '', 'err'); return; }
+  if (mode === 'photo' && !_photoBase64) { toast('Prenez une photo', '', 'err'); return; }
+
+  _diagCurrent.symptomes = mode === 'texte' ? symptomes : '[Photo code erreur]';
+  _diagCurrent.mode = mode;
+
+  goEtapeRaw(3);
+  ge('diag-loading').style.display = 'block';
+  ge('diag-result').style.display = 'none';
+
+  try {
+    var prompt = buildPrompt();
+    var body;
+
+    if (mode === 'photo' && _photoBase64) {
+      body = {
+        action: 'diag_photo',
+        image_base64: _photoBase64,
+        media_type: 'image/jpeg',
+        marque: _diagCurrent.marque,
+        modele: _diagCurrent.modele
+      };
+    } else {
+      body = {
+        action: 'diag_texte',
+        messages: [{ role: 'user', content: prompt }]
+      };
+    }
+
+    var resp = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    var data = await resp.json();
+    var text = '';
+    if (data.content && data.content[0] && data.content[0].text) {
+      text = data.content[0].text;
+    }
+
+    var parsed = parseIAResponse(text);
+    afficherResultat(parsed);
+    await sauvegarderDiag(parsed, text);
+
+  } catch(err) {
+    ge('diag-loading').style.display = 'none';
+    ge('diag-result').style.display = 'block';
+    ge('diag-text').textContent = 'Erreur de connexion. Vérifiez votre réseau.';
+    toast('Erreur', err.message, 'err');
+  }
+}
+
+function buildPrompt() {
+  return 'Tu es un expert technicien en poêles à granulés de bois avec 20 ans d\'experience. Un technicien te contacte depuis le terrain.\n\n' +
+    'APPAREIL: ' + _diagCurrent.marque + ' - ' + _diagCurrent.modele + '\n' +
+    'SYMPTOMES: ' + ge('symptomes-txt').value.trim() + '\n\n' +
+    'Reponds en JSON UNIQUEMENT (sans markdown) avec ce format:\n' +
+    '{"diagnostic":"cause probable en 1-2 phrases","gravite":"faible|moyenne|elevee","etapes":["etape 1","etape 2","etape 3"],"pieces_possibles":["piece 1"],"conseil_final":"conseil en 1 phrase"}\n\n' +
+    'Sois precis, technique, pratique. Les etapes doivent etre actionnables immediatement sur le terrain.';
+}
+
+function parseIAResponse(text) {
+  try {
+    var clean = text.replace(/```json\n?/g, '').replace(/```/g, '').trim();
+    var match = clean.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+  } catch(e) {}
+  return {
+    diagnostic: text || 'Analyse non disponible',
+    gravite: 'moyenne',
+    etapes: ['Vérifiez les connections électriques', 'Nettoyez le creuset', 'Redémarrez l\'appareil'],
+    pieces_possibles: [],
+    conseil_final: 'En cas de doute, contactez le support fabricant.'
+  };
+}
+
+function afficherResultat(parsed) {
+  ge('diag-loading').style.display = 'none';
+  ge('diag-result').style.display = 'block';
+
+  var graviteColor = { faible: 'var(--gr)', moyenne: 'var(--yw)', elevee: 'var(--rd)' }[parsed.gravite] || 'var(--yw)';
+  var graviteLabel = { faible: '🟢 Faible', moyenne: '🟡 Moyenne', elevee: '🔴 Élevée' }[parsed.gravite] || '🟡 Moyenne';
+
+  ge('diag-text').innerHTML =
+    '<div style="margin-bottom:12px">' + (parsed.diagnostic || '') + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<span style="padding:4px 10px;border-radius:20px;font-size:12px;background:rgba(255,255,255,.06);color:' + graviteColor + '">Gravité : ' + graviteLabel + '</span>' +
+    (parsed.pieces_possibles && parsed.pieces_possibles.length ? '<span style="padding:4px 10px;border-radius:20px;font-size:12px;background:rgba(255,255,255,.06);color:var(--mu)">Pièces : ' + parsed.pieces_possibles.join(', ') + '</span>' : '') +
+    '</div>';
+
+  var stepsList = ge('diag-steps');
+  stepsList.innerHTML = '';
+  var etapes = parsed.etapes || [];
+  etapes.forEach(function(e, i) {
+    var li = document.createElement('li');
+    li.innerHTML = '<span class="step-num">' + (i + 1) + '</span><span class="step-txt">' + e + '</span>';
+    stepsList.appendChild(li);
+  });
+
+  if (parsed.conseil_final) {
+    var conseil = document.createElement('li');
+    conseil.style.cssText = 'padding:10px 0;color:var(--ac);font-size:13px;font-style:italic';
+    conseil.textContent = '💡 ' + parsed.conseil_final;
+    stepsList.appendChild(conseil);
+  }
+
+  _diagCurrent.parsed = parsed;
+}
+
+async function sauvegarderDiag(parsed, rawText) {
+  if (!CU) return;
+  try {
+    await SB.from('diagnostics').insert({
+      user_id: CU.id,
+      marque: _diagCurrent.marque,
+      modele: _diagCurrent.modele,
+      symptomes: _diagCurrent.symptomes,
+      diagnostic_ia: rawText,
+      gravite: parsed.gravite || 'moyenne',
+      statut: 'en_cours'
+    });
+  } catch(e) {}
+}
+
+async function clotureDiag(statut) {
+  if (!CU) return;
+  try {
+    await SB.from('diagnostics')
+      .update({ statut: statut })
+      .eq('user_id', CU.id)
+      .eq('marque', _diagCurrent.marque)
+      .order('created_at', { ascending: false })
+      .limit(1);
+  } catch(e) {}
+  toast(statut === 'resolu' ? 'Diagnostic clôturé ✅' : 'Escaladé ⬆️', '', 'ok');
+  goPage('dashboard');
+}
+
+// ── DASHBOARD ──
+async function loadDashboard() {
+  if (!CU) return;
+  var r = await SB.from('diagnostics').select('*').eq('user_id', CU.id).order('created_at', { ascending: false }).limit(20);
+  _allDiags = r.data || [];
+
+  ge('stat-total').textContent = _allDiags.length;
+  ge('stat-resolus').textContent = _allDiags.filter(function(d) { return d.statut === 'resolu'; }).length;
+  var mois = new Date().toISOString().slice(0, 7);
+  ge('stat-mois').textContent = _allDiags.filter(function(d) { return d.created_at && d.created_at.startsWith(mois); }).length;
+
+  renderDiagList(ge('diag-list'), _allDiags.slice(0, 5));
+}
+
+function renderDiagList(container, diags) {
+  container.innerHTML = '';
+  if (!diags.length) {
+    container.innerHTML = '<div style="text-align:center;padding:32px;color:var(--mu);font-size:13px">Aucun diagnostic pour l\'instant.<br>Commencez votre premier diagnostic !</div>';
+    return;
+  }
+  diags.forEach(function(d) {
+    var card = document.createElement('div');
+    card.className = 'diag-card';
+    var badgeClass = { resolu: 'badge-ok', en_cours: 'badge-en-cours', escalade: 'badge-escalade' }[d.statut] || 'badge-en-cours';
+    var badgeLabel = { resolu: '✅ Résolu', en_cours: '⏳ En cours', escalade: '⬆️ Escaladé' }[d.statut] || 'En cours';
+    var date = d.created_at ? new Date(d.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'short' }) : '';
+    card.innerHTML =
+      '<div class="diag-card-top"><span class="diag-marque">' + d.marque + ' — ' + d.modele + '</span><span class="diag-date">' + date + '</span></div>' +
+      '<div class="diag-symptomes">' + (d.symptomes || '') + '</div>' +
+      '<span class="badge ' + badgeClass + '">' + badgeLabel + '</span>';
+    container.appendChild(card);
+  });
+}
+
+// ── HISTORIQUE ──
+async function loadHistorique() {
+  if (!CU) return;
+  var r = await SB.from('diagnostics').select('*').eq('user_id', CU.id).order('created_at', { ascending: false });
+  _allDiags = r.data || [];
+  renderDiagList(ge('hist-list'), _allDiags);
+}
+
+function filterHist(val) {
+  if (!val) { renderDiagList(ge('hist-list'), _allDiags); return; }
+  var filtered = _allDiags.filter(function(d) {
+    return (d.marque + d.modele + d.symptomes).toLowerCase().includes(val.toLowerCase());
+  });
+  renderDiagList(ge('hist-list'), filtered);
+}
+</script>
+</body>
+</html>
